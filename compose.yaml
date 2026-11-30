@@ -203,9 +203,13 @@ services:
         condition: service_healthy
       song-service:
         condition: service_healthy
+      keycloak:
+        condition: service_started
     environment:
       SERVER_PORT: ${API_GATEWAY_PORT}
       EUREKA_URL: ${EUREKA_URL}
+      KEYCLOAK_ISSUER_URI: ${KEYCLOAK_ISSUER_URI}
+      KEYCLOAK_JWK_SET_URI: ${KEYCLOAK_JWK_SET_URI}
     ports:
       - "${API_GATEWAY_PORT}:${API_GATEWAY_PORT}"
     healthcheck:
@@ -351,7 +355,25 @@ services:
       retries: 10
       start_period: 20s
 
+  keycloak:
+    image: quay.io/keycloak/keycloak:26.0
+    container_name: keycloak
+    command: start-dev
+    environment:
+      KEYCLOAK_ADMIN: admin
+      KEYCLOAK_ADMIN_PASSWORD: admin
+      KC_HOSTNAME: localhost
+      KC_HOSTNAME_PORT: 8180
+      KC_HOSTNAME_STRICT: "false"
+      KC_HOSTNAME_STRICT_HTTPS: "false"
+      KC_HTTP_ENABLED: "true"
+    ports:
+      - "8180:8080"
+    volumes:
+      - keycloak-data:/opt/keycloak/data
+
 volumes:
   elasticsearch-data:
   prometheus-data:
   grafana-data:
+  keycloak-data:
