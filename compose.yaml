@@ -122,8 +122,8 @@ services:
       RESOURCE_PROCESSED_EXCHANGE: ${RESOURCE_PROCESSED_EXCHANGE}
       RESOURCE_PROCESSED_QUEUE: ${RESOURCE_PROCESSED_QUEUE}
       RESOURCE_PROCESSED_ROUTING_KEY: ${RESOURCE_PROCESSED_ROUTING_KEY}
-    expose:
-      - "${RESOURCE_SERVICE_PORT}"
+    ports:
+      - "${RESOURCE_SERVICE_PORT}:${RESOURCE_SERVICE_PORT}"
     healthcheck:
       test: ["CMD-SHELL", "wget -qO- http://127.0.0.1:$${SERVER_PORT}/actuator/health | grep -q UP || exit 1"]
       interval: 10s

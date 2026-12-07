@@ -63,7 +63,7 @@ management:
   endpoints:
     web:
       exposure:
-        include: health, prometheus
+        include: health, prometheus, circuitbreakers, circuitbreakerevents
   metrics:
     tags:
       application: ${spring.application.name}

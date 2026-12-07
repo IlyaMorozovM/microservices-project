@@ -4,6 +4,8 @@ import io.cucumber.java.en.Given;
 import io.cucumber.java.en.Then;
 import io.cucumber.java.en.When;
 import org.springframework.http.*;
+import org.springframework.util.LinkedMultiValueMap;
+import org.springframework.util.MultiValueMap;
 import org.springframework.web.client.RestTemplate;
 
 import java.io.InputStream;
@@ -13,15 +15,23 @@ import java.sql.ResultSet;
 import java.sql.Statement;
 import java.time.Duration;
 import java.time.Instant;
+import java.util.Map;
 
 import static org.assertj.core.api.Assertions.assertThat;
 
 public class ResourceE2EStepDefinitions {
 
-    private static final String RESOURCE_SERVICE_URL = "http://localhost:8081/resources";
+    private static final String RESOURCE_SERVICE_URL = "http://localhost:8080/api/resources";
     private static final String SONG_DB_URL = "jdbc:postgresql://localhost:5434/song_service_db";
     private static final String SONG_DB_USER = "song_user";
     private static final String SONG_DB_PASSWORD = "song_pass";
+
+    private static final String KEYCLOAK_TOKEN_URL =
+            "http://localhost:8180/realms/microservices/protocol/openid-connect/token";
+    private static final String CLIENT_ID = "microservices-client";
+    private static final String CLIENT_SECRET = "PLj7PiD08MOSW1vQmgTvW3JDjlhT0TyB";
+    private static final String ADMIN_USERNAME = "admin-user";
+    private static final String ADMIN_PASSWORD = "admin123";
 
     private final RestTemplate restTemplate = new RestTemplate();
     private int songsCountBefore;
@@ -42,8 +52,11 @@ public class ResourceE2EStepDefinitions {
             audioData = inputStream.readAllBytes();
         }
 
+        String accessToken = obtainAccessToken();
+
         HttpHeaders headers = new HttpHeaders();
         headers.setContentType(MediaType.valueOf("audio/mpeg"));
+        headers.setBearerAuth(accessToken);
         HttpEntity<byte[]> request = new HttpEntity<>(audioData, headers);
 
         ResponseEntity<String> response = restTemplate.postForEntity(
@@ -71,6 +84,25 @@ public class ResourceE2EStepDefinitions {
         assertThat(increased)
                 .withFailMessage("No new song record appeared within timeout")
                 .isTrue();
+    }
+
+    private String obtainAccessToken() {
+        HttpHeaders headers = new HttpHeaders();
+        headers.setContentType(MediaType.APPLICATION_FORM_URLENCODED);
+
+        MultiValueMap<String, String> form = new LinkedMultiValueMap<>();
+        form.add("grant_type", "password");
+        form.add("client_id", CLIENT_ID);
+        form.add("client_secret", CLIENT_SECRET);
+        form.add("username", ADMIN_USERNAME);
+        form.add("password", ADMIN_PASSWORD);
+
+        HttpEntity<MultiValueMap<String, String>> request = new HttpEntity<>(form, headers);
+
+        ResponseEntity<Map> response = restTemplate.postForEntity(
+                KEYCLOAK_TOKEN_URL, request, Map.class);
+
+        return (String) response.getBody().get("access_token");
     }
 
     private int countSongs() {
