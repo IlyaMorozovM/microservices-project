@@ -135,7 +135,6 @@ services:
     build:
       context: .
       dockerfile: song-service/Dockerfile
-    container_name: song-service
     restart: unless-stopped
     depends_on:
       song-db:
@@ -148,8 +147,8 @@ services:
       SPRING_DATASOURCE_USERNAME: ${SONG_DB_USER}
       SPRING_DATASOURCE_PASSWORD: ${SONG_DB_PASSWORD}
       EUREKA_URL: ${EUREKA_URL}
-    ports:
-      - "${SONG_SERVICE_PORT}:${SONG_SERVICE_PORT}"
+    expose:
+      - "${SONG_SERVICE_PORT}"
     healthcheck:
       test: ["CMD-SHELL", "wget -qO- http://127.0.0.1:$${SERVER_PORT}/actuator/health | grep -q UP || exit 1"]
       interval: 10s
